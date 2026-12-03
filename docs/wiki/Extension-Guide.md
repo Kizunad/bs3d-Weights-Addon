@@ -12,7 +12,7 @@
 
 重量逻辑位于 `server/src/main/java`，客户端构建复用这份源码以支持内置服务器；专用服务器产物没有客户端类。`common/src/main/resources` 保存两端产物都需携带的服务端默认数据包和默认有效负重系数表 `bs3d_weights/burden.toml`；两份产物各自内嵌 tomlj 与 ANTLR 运行库来解析该表。`shared/src/main/proto` 和 `WeightMessages` 定义消息，不保存客户端猜测值。
 
-2026-10-14 源码新增 `ItemMetadata.of(ItemStack).optional(Identifier)` 读取附属字段副本。本附属仅在逻辑服务器读取 `bs3d_weights:weight` 中的整数 `grams`，复用数据包同一数值校验。合法注册字段优先；缺失或无效时 WARN 一次，再回退到[数据包规则和默认自重](Weight-Rules.md)。BS3D 的 `ContainerItems.register` 必须显式传入 `optional`，原版及第三方物品可通过 `ItemMetadata.register` 补登记；类型注册字段不来自物品自定义数据或客户端请求。两端需要[安装指南](Getting-Started.md)中包含此接口的兼容 BS3D 产物，API 尚未冻结。
+2026-10-14 源码新增 `ItemMetadata.of(ItemStack).optional(Identifier)` 读取附属字段副本。本附属仅在逻辑服务器读取 `bs3d_weights:weight` 中的整数 `grams`，复用数据包同一数值校验。合法注册字段优先；缺失只记 DEBUG，已登记但无效仍记 WARN，两者都回退到[数据包规则和默认自重](Weight-Rules.md)。BS3D 的 `ContainerItems.register` 必须显式传入 `optional`，原版及第三方物品可通过 `ItemMetadata.register` 补登记；类型注册字段不来自物品自定义数据或客户端请求。两端需要[安装指南](Getting-Started.md)中包含此接口的兼容 BS3D 产物，API 尚未冻结。
 
 数据包仍可为未登记重量字段的物品配置自重，无须另写 Java 或修改模组。当前没有额外库存类型的递归扩展 API；不要通过读取客户端物品数据计算权威重量。物品上的原版 `minecraft:container`、`minecraft:bundle_contents` 组件会自动展开计重（2026-11-11 起），其他模组用这两个组件存放物品时无须另行接入；私有 NBT 或自定义组件里的库存仍只计整件自重。
 

@@ -76,38 +76,43 @@ class RegisteredWeightsTest {
     void invalidRegisteredFieldsWarnAndFallBack() {
         var rules = new WeightRules();
         rules.onResourceManagerReload(rule("minecraft:coal", "80"));
-        try (var warnings = new Warnings()) {
+        try (var logs = new WeightLogs()) {
             for (var item : invalidItems) {
                 long expected = item == Items.COAL ? 80 : WeightRules.DEFAULT_UNIT_GRAMS;
                 assertEquals(expected, rules.unitGrams(new ItemStack(item)));
                 assertEquals(expected, rules.unitGrams(new ItemStack(item)));
             }
-            assertEquals(invalidItems.size(), warnings.messages.size());
-            assertTrue(warnings.messages.stream().allMatch(message ->
+            assertEquals(invalidItems.size(), logs.warnMessages.size());
+            assertTrue(logs.warnMessages.stream().allMatch(message ->
                     message.contains("bs3d_weights:weight") && message.contains("无效")));
         }
     }
 
     @Test
-    void missingFieldWarnsOnceUntilSuccessfulReloadAndUsesDefault() {
+    void missingFieldLogsDebugOnceUntilSuccessfulReload() {
         var rules = new WeightRules();
-        try (var warnings = new Warnings()) {
-            // 同名但不同命名空间的附属字段不能冒充本附属重量，空栈不触发告警。
+        try (var logs = new WeightLogs()) {
+            // 同名但不同命名空间的附属字段不能冒充本附属重量，空栈不触发诊断。
             assertEquals(0, rules.unitGrams(ItemStack.EMPTY));
+            assertTrue(logs.debugMessages.isEmpty());
             assertEquals(100, rules.unitGrams(new ItemStack(Items.EMERALD)));
             assertEquals(100, rules.unitGrams(new ItemStack(Items.EMERALD)));
-            assertEquals(1, warnings.messages.size());
-            assertTrue(warnings.messages.get(0).contains("minecraft:emerald"));
-            assertTrue(warnings.messages.get(0).contains("未注册 optional 字段 bs3d_weights:weight"));
+            assertEquals(1, logs.debugMessages.size());
+            assertTrue(logs.debugMessages.getFirst().contains("minecraft:emerald"));
+            assertTrue(logs.debugMessages.getFirst().contains("bs3d_weights:weight"));
+            assertTrue(logs.warnMessages.isEmpty());
 
             assertThrows(IllegalArgumentException.class,
                     () -> rules.onResourceManagerReload(rule("minecraft:emerald", "-1")));
             assertEquals(100, rules.unitGrams(new ItemStack(Items.EMERALD)));
-            assertEquals(1, warnings.messages.size());
+            assertEquals(1, logs.debugMessages.size());
+            assertTrue(logs.warnMessages.isEmpty());
 
             rules.onResourceManagerReload(rule("minecraft:emerald", "700"));
             assertEquals(700, rules.unitGrams(new ItemStack(Items.EMERALD)));
-            assertEquals(2, warnings.messages.size());
+            assertEquals(700, rules.unitGrams(new ItemStack(Items.EMERALD)));
+            assertEquals(2, logs.debugMessages.size());
+            assertTrue(logs.warnMessages.isEmpty());
         }
     }
 
@@ -139,28 +144,35 @@ class RegisteredWeightsTest {
         return new TestResources(Map.of(id, new Resource(null, () -> new ByteArrayInputStream(bytes))));
     }
 
-    private static final class Warnings extends AbstractAppender implements AutoCloseable {
+    private static final class WeightLogs extends AbstractAppender implements AutoCloseable {
         private final Logger logger = (Logger) LogManager.getLogger(WeightRules.class);
-        private final List<String> messages = new ArrayList<>();
+        private final Level previousLevel = logger.getLevel();
+        private final List<String> debugMessages = new ArrayList<>();
+        private final List<String> warnMessages = new ArrayList<>();
 
-        Warnings() {
-            super("registered-weight-warnings", null, null, false, Property.EMPTY_ARRAY);
-            // 捕获生产 logger 的真实 WARN，关闭时恢复，不能把日志次数断言替换为内部缓存检查。
+        WeightLogs() {
+            super("registered-weight-logs", null, null, false, Property.EMPTY_ARRAY);
+            // 只为重量规则的 logger 临时开启 DEBUG，避免依赖测试运行器的默认级别。
             start();
             logger.addAppender(this);
+            logger.setLevel(Level.DEBUG);
         }
 
         @Override
         public void append(LogEvent event) {
-            // 忽略该 logger 的非警告事件，断言只针对缺字段和无效字段的用户诊断。
-            if (event.getLevel() == Level.WARN) {
-                messages.add(event.getMessage().getFormattedMessage());
+            // 分开捕获真实的 DEBUG 和 WARN，以便同时断言去重和告警级别。
+            if (event.getLevel() == Level.DEBUG) {
+                debugMessages.add(event.getMessage().getFormattedMessage());
+            } else if (event.getLevel() == Level.WARN) {
+                warnMessages.add(event.getMessage().getFormattedMessage());
             }
         }
 
         @Override
         public void close() {
+            // 恢复原来的日志级别，避免影响同一测试进程中的其他用例。
             logger.removeAppender(this);
+            logger.setLevel(previousLevel);
             stop();
         }
     }

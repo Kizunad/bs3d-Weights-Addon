@@ -73,7 +73,7 @@ public final class WeightRules implements ResourceManagerReloadListener {
         if (registered.isPresent()) {
             return registered.getAsLong();
         }
-        // 缺少或无效的附属字段已记录 WARN；先回退到现有数据包规则，再使用默认自重。
+        // 缺少或无效的附属字段不参与匹配；先回退到现有数据包规则，再使用默认自重。
         for (var rule : rules) {
             if (rule.matches(stack)) {
                 return rule.grams();
@@ -83,11 +83,11 @@ public final class WeightRules implements ResourceManagerReloadListener {
     }
 
     private OptionalLong readRegistered(Item item) {
-        // 每轮规则加载中每种物品只解析一次，避免服务端每次 tick 重复刷出相同警告。
+        // 每轮规则加载中每种物品只解析一次，避免服务端每次 tick 重复记录相同诊断。
         Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
         var field = ItemMetadata.of(new ItemStack(item)).optional(WEIGHT_FIELD);
         if (field.isEmpty()) {
-            LOGGER.warn("物品 {} 未注册 optional 字段 {}；回退到数据包规则，无匹配时使用默认 {} 克",
+            LOGGER.debug("物品 {} 未注册 optional 字段 {}；回退到数据包规则，无匹配时使用默认 {} 克",
                     itemId, WEIGHT_FIELD, DEFAULT_UNIT_GRAMS);
             return OptionalLong.empty();
         }

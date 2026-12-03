@@ -2,6 +2,13 @@
 
 状态：2026-10-14 初版源码，尚未发布版本；配套基础源码已公开，兼容提交见[安装指南](Getting-Started.md)。
 
+## 2026-12-02：缺少可选重量字段不再告警
+
+源码将缺少 `bs3d_weights:weight` 的日志从 WARN 降为 DEBUG；已登记但无效的字段仍记录 WARN。下文提到缺少字段产生告警的内容为历史验收记录。
+`RegisteredWeightsTest` 断言缺字段的 DEBUG 在重复读取、失败重载、成功重载后累计分别为 1、1、2 条，三个阶段均不产生 WARN。
+测试同时覆盖默认值与数据包回退，并保留无效字段的 WARN 和回退断言。
+本轮 Wiki 检查通过；当前环境无 `kz`，未运行 Java 单测、构建或游戏内验收。
+
 ## 2026-11-18：不依赖玩家的根清单算重
 
 新增 `CarriedStack`、公开 `BurdenSource`，`Burden.measure(ServerLevel, List<CarriedStack>)` 使用当前规则及
