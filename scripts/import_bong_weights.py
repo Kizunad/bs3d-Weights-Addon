@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""从固定 Bong 物品定义导入有直接 ID 对应的容器自重，不推测其他模型的重量。"""
+"""从固定 Bong 物品定义导入有直接 ID 对应的容器自重，不推测其他模型的重量。源文件随仓放在 bong-source/。"""
 
 import argparse
 from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
-import subprocess
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,8 +17,8 @@ GRAMS_PER_KILOGRAM = 1000
 OUTPUT = ROOT / "common/src/main/resources/data/bs3d_weights/bs3d_weights/weights"
 
 
-def outputs(bong):
-    raw = subprocess.check_output(["git", "-C", str(bong), "show", f"{COMMIT}:{SOURCE}"])
+def outputs():
+    raw = (ROOT / "bong-source" / SOURCE).read_bytes()
     digest = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     if digest != BLOB:
         raise ValueError(f"Bong 源对象不符：{digest}")
@@ -36,10 +35,9 @@ def outputs(bong):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bong", type=Path, default=ROOT.parent / "Bong")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    for path, text in outputs(args.bong).items():
+    for path, text in outputs().items():
         if args.check:
             if not path.is_file() or path.read_text() != text:
                 raise SystemExit(f"输出与固定来源不同：{path}")

@@ -18,8 +18,8 @@
 | `bs3d:water_skin` | 400 g |
 
 随模组提供普通数据包规则，仍遵守[规则优先级](Weight-Rules.md)。
-`python3 scripts/import_bong_weights.py --check` 检查固定 Git 对象和输出；省略 `--check` 可重现这五个 JSON。
-该脚本不读取 Bong 未提交文件，不修改模型或容量。
+源文件 `server/assets/items/workbench_materials.toml` 按原路径复制在本仓 `bong-source/` 下。`python3 scripts/import_bong_weights.py --check` 核对它的 Git blob 和输出；省略 `--check` 可重现这五个 JSON。
+该脚本不需要 Bong 仓，不修改模型或容量。
 
 ## 待定清单
 
