@@ -7,10 +7,12 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Item;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.server.InventoryAccess;
+import dev.kizuna.bs3d.weights.protocol.pb.WeightsProtocol.Status;
 import dev.kizuna.backpack3d.service.TransferService;
 import dev.kizuna.bs3d.weights.protocol.pb.WeightsProtocol.WeightState;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,6 +41,9 @@ class VanillaBoxWeightTest {
     private static final int DEEPEST_BOX = 17;
     // 与 WeightCalculator 的访问上限一致；一个收纳袋多装一件就超。
     private static final int MAX_VISITED_STACKS = 4096;
+    // 单个收纳袋装 1000 个条目，内容约 100 KB，在 BS3D 单包上限之内；五个合起来超过访问上限。
+    private static final int ENTRIES_PER_BAG = 1000;
+    private static final int CROWDED_BAGS = 5;
     private static final int FIRST_MAIN_SLOT = 9;
     private static final int PLAYER_SLOTS = BurdenSlots.PLAYER_SLOTS;
     private static final BurdenFactors UNIT_FACTORS = BurdenFactors.parse(
@@ -164,6 +169,22 @@ class VanillaBoxWeightTest {
     }
 
     @Test
+    void crowdedGroundBagsDoNotSpendCarriedBudget() {
+        // 站在大仓库旁打开背包：附近每个地面包都合法（内容不超单包上限），加起来却超过一次计算的访问上限。
+        // 每个地面包各算各的，随身读数照常可用；共用一份预算时整次超限被拒，状态成了 INVALID，Burden 会按算不出的重负荷结算。
+        Map<String, ItemStack> ground = new LinkedHashMap<>();
+        for (int bag = 0; bag < CROWDED_BAGS; bag++) {
+            var stack = crowded(POUCH, ENTRIES_PER_BAG);
+            ground.put(ContainerItems.identity(stack), stack);
+        }
+        var state = calculator.calculate(snapshot(List.of(new ItemStack(Items.IRON_BLOCK)), List.of(), ground),
+                ItemStack.EMPTY, TestRegistries.VANILLA);
+        assertEquals(Status.OK, state.getStatus());
+        assertEquals(IRON, state.getTotalGrams());
+        assertEquals(CROWDED_BAGS, state.getContainersCount());
+    }
+
+    @Test
     void boxContentsTakeTheFactorOfTheirRoot() {
         // Burden 附属读的有效负重按根的来源加权，盒子内容跟着盒子所在的格子走。
         var factors = BurdenFactors.parse(
@@ -218,6 +239,24 @@ class VanillaBoxWeightTest {
                     .setMount(Mount.TORSO_BACK));
         }
         return new InventoryAccess.Snapshot(saved.build(), slots, ground);
+    }
+
+    private static ItemStack crowded(Identifier type, int entries) {
+        // 每个条目单独编码，避免一整个巨型收纳袋撞上单件 NBT 上限。
+        var stack = ContainerItems.create(type);
+        var stone = StackCodec.encode(new ItemStack(Items.STONE), TestRegistries.VANILLA);
+        List<Item> contents = new ArrayList<>();
+        for (int entry = 0; entry < entries; entry++) {
+            contents.add(Item.newBuilder()
+                    .setId(UUID.randomUUID().toString())
+                    .setContainer(ContainerItems.identity(stack))
+                    .setStackNbt(stone)
+                    .setBaseSize(Volumes.UNIT)
+                    .setSize(Volumes.UNIT)
+                    .build());
+        }
+        ContainerItems.setContents(stack, contents);
+        return stack;
     }
 
     private static ItemStack filled(Identifier type, ItemStack child) {

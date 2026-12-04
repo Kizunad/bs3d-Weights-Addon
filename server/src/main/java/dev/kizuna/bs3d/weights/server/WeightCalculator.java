@@ -53,8 +53,26 @@ public final class WeightCalculator {
         addPlayerRoots(roots, inventory.playerSlots());
         roots.add(Root.carried(cursor, BurdenSource.CURSOR));
         addWornRoots(roots, inventory, registries);
-        addGroundRoots(roots, inventory);
-        return calculateRoots(roots, registries);
+        WeightState carried = calculateRoots(roots, registries);
+        // 地面背包只给明细，不进随身重量；每个包单独一份访问预算。站在大仓库旁打开背包时，
+        // 地面上的东西再多也不能挤占随身的预算、把随身读数拖成不可用（Burden 会按算不出的重负荷结算）。
+        var details = new ArrayList<>(carried.getContainersList());
+        for (var stack : inventory.ground().values()) {
+            details.addAll(groundDetails(stack, registries));
+        }
+        details.sort(Comparator.comparing(ContainerWeight::getContainerId));
+        return carried.toBuilder().clearContainers().addAllContainers(details).build();
+    }
+
+    private List<ContainerWeight> groundDetails(ItemStack stack, HolderLookup.Provider registries) {
+        // 单个地面包损坏或超限只让它的明细缺席，随身读数照常可用。
+        var walk = new Walk(registries);
+        try {
+            walk.stack(stack, Location.GROUND, Nesting.ROOT);
+        } catch (IllegalArgumentException | ArithmeticException | UncheckedIOException invalid) {
+            return List.of();
+        }
+        return walk.containers;
     }
 
     WeightState measure(List<CarriedStack> roots, HolderLookup.Provider registries) {
@@ -85,9 +103,7 @@ public final class WeightCalculator {
         for (var root : roots) {
             var source = root.source();
             var stack = root.stack();
-            if (root.location() == Location.GROUND) {
-                walk.stack(stack, Location.GROUND, Nesting.ROOT);
-            } else if (source.isPresent()) {
+            if (source.isPresent()) {
                 walk.carry(stack, source.get());
             } else {
                 walk.carry(stack);
@@ -107,7 +123,7 @@ public final class WeightCalculator {
         for (int slot = 0; slot < playerSlots.size(); slot++) {
             var stack = playerSlots.get(slot);
             var source = slots.source(slot);
-            roots.add(new Root(stack, Location.CARRIED, source));
+            roots.add(new Root(stack, source));
         }
     }
 
@@ -126,16 +142,9 @@ public final class WeightCalculator {
         }
     }
 
-    private static void addGroundRoots(List<Root> roots, InventoryAccess.Snapshot inventory) {
-        // 地面容器参与明细和身份检查，但不进入任一种随身重量。
-        for (var stack : inventory.ground().values()) {
-            roots.add(new Root(stack, Location.GROUND, Optional.empty()));
-        }
-    }
-
-    private record Root(ItemStack stack, Location location, Optional<BurdenSource> source) {
+    private record Root(ItemStack stack, Optional<BurdenSource> source) {
         private static Root carried(ItemStack stack, BurdenSource source) {
-            return new Root(stack, Location.CARRIED, Optional.of(source));
+            return new Root(stack, Optional.of(source));
         }
     }
 

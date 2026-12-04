@@ -19,7 +19,7 @@ v1 的 `SubscribeRequest` 必须为空，未知字段也会被拒绝。客户端
 | 2 | `revision` | 本连接递增修订号，与 BS3D 库存修订号独立 |
 | 3 | `status` | `OK` 或 `INVALID_INVENTORY`；非 OK 时两项重量都不可显示 |
 | 4 | `total_grams` | 随身总重，int64 克，含原版潜影盒、收纳袋里的内容，不包含地面容器 |
-| 5 | `containers` | 当前可见容器全部明细，含嵌套与已获准打开的地面容器 |
+| 5 | `containers` | 当前可见容器全部明细，含嵌套与已获准打开的地面容器；每个地面容器单独计访问上限，某个地面容器损坏或超限时只缺它的明细，不影响随身读数 |
 | 6 | `effective_grams` | 按服务端 `burden.toml` 系数加权的有效负重，int64 克；只计数，不代表限制 |
 
 `ContainerWeight` 依次为：`container_id=1`（实例 UUID）、`title=2`（展示名）、`contents_grams=3`（含嵌套的 BS3D 容器、潜影盒、收纳袋及其内容）、`total_grams=4`（自重加内容）、`carried=5`（是否随身）。地面树内所有容器的 carried 都为 false。只有 BS3D 容器有明细；潜影盒、收纳袋没有实例 UUID，不单列，重量算进装着它们的物品。字段号不得复用。
