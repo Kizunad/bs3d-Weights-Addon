@@ -11,6 +11,8 @@ import dev.kizuna.inventoryui.client.ClientRuntime;
 import dev.kizuna.inventoryui.protocol.UiMessageRouter;
 import dev.kizuna.inventoryui.protocol.UiWire;
 import dev.kizuna.inventoryui.registry.FrameworkCatalog;
+import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -77,6 +79,17 @@ public final class WeightsClient implements ClientModule, ContainerDetails.Provi
             case INVALID_INVENTORY -> Component.literal("重量暂不可用：库存数据异常");
             default -> Component.literal(status);
         };
+    }
+
+    @Override
+    public Optional<ContainerDetails.Load> load() {
+        // 两个数来自同一份服务端快照；档位线由做负重惩罚的附属登记，没有登记时为空表。
+        return view.load(WeightTiers.current());
+    }
+
+    @Override
+    public OptionalLong containerGrams(String id) {
+        return view.containerGrams(id);
     }
 
     @Override

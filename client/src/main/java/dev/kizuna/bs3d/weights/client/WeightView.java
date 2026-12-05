@@ -1,9 +1,14 @@
 package dev.kizuna.bs3d.weights.client;
 
+import dev.kizuna.backpack3d.client.ContainerDetails;
 import dev.kizuna.bs3d.weights.protocol.pb.WeightsProtocol.Status;
 import dev.kizuna.bs3d.weights.protocol.pb.WeightsProtocol.WeightState;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 
 /** 只缓存和格式化服务端结果；不依赖客户端物品、NBT 或重量规则。 */
@@ -45,6 +50,42 @@ public final class WeightView {
 
     public void clear() {
         state = WeightState.getDefaultInstance();
+    }
+
+    /**
+     * 给界面自己排版用的数值读数：实重、负重和档位线。还没同步或服务端算不出时为空，界面不把未知显示成零。
+     *
+     * @param tiers 做负重惩罚的附属登记的档位线；没有登记时传空表
+     */
+    public Optional<ContainerDetails.Load> load(List<WeightTiers.Tier> tiers) {
+        if (state.getStatus() != Status.OK) {
+            return Optional.empty();
+        }
+        var lines = new ArrayList<ContainerDetails.Tier>();
+        for (var tier : tiers) {
+            lines.add(new ContainerDetails.Tier(tier.fromGrams(), level(tier.level())));
+        }
+        return Optional.of(new ContainerDetails.Load(state.getTotalGrams(), state.getEffectiveGrams(), lines));
+    }
+
+    private static ContainerDetails.Level level(WeightTiers.Level level) {
+        return switch (level) {
+            case NORMAL -> ContainerDetails.Level.NORMAL;
+            case HEAVY -> ContainerDetails.Level.HEAVY;
+            case OVERLOADED -> ContainerDetails.Level.OVERLOADED;
+        };
+    }
+
+    /** 指定容器实例的总重（自重加内容），克；快照里没有这件容器或重量不可用时为空。 */
+    public OptionalLong containerGrams(String id) {
+        if (state.getStatus() == Status.OK) {
+            for (var container : state.getContainersList()) {
+                if (container.getContainerId().equals(id)) {
+                    return OptionalLong.of(container.getTotalGrams());
+                }
+            }
+        }
+        return OptionalLong.empty();
     }
 
     public static String kilograms(long grams) {

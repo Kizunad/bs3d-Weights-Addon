@@ -10,6 +10,20 @@
 
 `ContainerDetails.register(Identifier, Provider)` 在客户端初始化时登记短文本。`Provider.summary()` 提供背包页总览文本；`Provider.container(String containerId)` 提供按容器 UUID 查找的短文本。未知容器返回 `Component.empty()`。BS3D 负责排版、裁切和主题，Addon 不接管窗口管理或原版 HUD。
 
+同一个 Provider 还给出数值读数，供简化视图的随身容器栏自己排版：`load()` 是实重、负重两个数（克）加档位线，`containerGrams(String containerId)` 是单件容器的总重（自重加内容）。只有服务端快照是 `OK` 时才有读数；还没同步或算不出时为空，栏里不显示数字。
+
+## 负重档位登记
+
+Weights 只计重，不定多重算重。做负重惩罚的附属在客户端初始化时调一次 `WeightTiers.register(Supplier<List<Tier>>)`（`dev.kizuna.bs3d.weights.client`）：
+
+- `Tier(long fromGrams, Level level)`：有效负重达到 `fromGrams` 起算这一档，`Level` 是 `NORMAL`、`HEAVY`、`OVERLOADED` 之一，界面按它选颜色。
+- 来源每帧被读一次，自己保证便宜；读数还没到、给不出时返回空表。
+- 给出的表必须按起算克数从小到大、不重复，否则读的时候抛 `IllegalArgumentException`。最后一条线是负重条的满格。
+- 整个客户端只能登记一个来源，第二次登记抛 `IllegalStateException`。
+- 没有附属登记时 `load()` 的档位为空表，栏里只显示两个数，不画负重条。
+
+现在登记的是 Kizuna Meridian Burden 附属（四档换成三种颜色，见它的 Wiki）。
+
 重量逻辑位于 `server/src/main/java`，客户端构建复用这份源码以支持内置服务器；专用服务器产物没有客户端类。`common/src/main/resources` 保存两端产物都需携带的服务端默认数据包和默认有效负重系数表 `bs3d_weights/burden.toml`；两份产物各自内嵌 tomlj 与 ANTLR 运行库来解析该表。`shared/src/main/proto` 和 `WeightMessages` 定义消息，不保存客户端猜测值。
 
 2026-10-14 源码新增 `ItemMetadata.of(ItemStack).optional(Identifier)` 读取附属字段副本。本附属仅在逻辑服务器读取 `bs3d_weights:weight` 中的整数 `grams`，复用数据包同一数值校验。合法注册字段优先；缺失只记 DEBUG，已登记但无效仍记 WARN，两者都回退到[数据包规则和默认自重](Weight-Rules.md)。BS3D 的 `ContainerItems.register` 必须显式传入 `optional`，原版及第三方物品可通过 `ItemMetadata.register` 补登记；类型注册字段不来自物品自定义数据或客户端请求。两端需要[安装指南](Getting-Started.md)中包含此接口的兼容 BS3D 产物，API 尚未冻结。
