@@ -1,5 +1,6 @@
 package dev.kizuna.bs3d.weights.server;
 
+import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.StackCodec;
@@ -140,6 +141,11 @@ public final class WeightCalculator {
             var stack = StackCodec.decode(worn.getStackNbt(), registries);
             roots.add(Root.carried(stack, BurdenSource.ARMOR));
         }
+        for (var worn : equipment.getWornAccessoriesList()) {
+            // 挂件根只有一件真实栈；格内物品在它自己的数据里，由递归累计，直挂的弓就是它自己。
+            var stack = StackCodec.decode(worn.getStackNbt(), registries);
+            roots.add(Root.carried(stack, BurdenSource.ACCESSORIES));
+        }
     }
 
     private record Root(ItemStack stack, Optional<BurdenSource> source) {
@@ -214,6 +220,9 @@ public final class WeightCalculator {
             if (ContainerItems.definition(stack) != null) {
                 return container(stack, location, nesting, own);
             }
+            if (AccessoryItems.definition(stack) != null) {
+                return accessory(stack, location, nesting, own);
+            }
             List<ItemStackTemplate> boxed = boxContents(stack);
             if (boxed.isEmpty()) {
                 return own;
@@ -259,6 +268,18 @@ public final class WeightCalculator {
                     .setCarried(location == Location.CARRIED)
                     .build());
             return total;
+        }
+
+        private long accessory(ItemStack stack, Location location, Nesting nesting, long own) {
+            // 挂件有实例身份，格内物品随挂件走：在身上、在背包里、收在容器里都一样计进挂件。
+            var initialized = stack.copy();
+            AccessoryItems.initializeStack(initialized);
+            requireIdentity(AccessoryItems.identity(initialized));
+            long contents = 0;
+            for (var content : AccessoryItems.contents(initialized, registries)) {
+                contents = Math.addExact(contents, stack(content, location, nesting));
+            }
+            return Math.addExact(own, contents);
         }
 
         private long box(ItemStack stack, List<ItemStackTemplate> boxed, Location location, Nesting nesting,

@@ -7,7 +7,8 @@ public enum BurdenSource {
     ARMOR("armor"),
     OFFHAND("offhand"),
     CURSOR("cursor"),
-    WORN_CONTAINERS("worn_containers");
+    WORN_CONTAINERS("worn_containers"),
+    ACCESSORIES("accessories");
 
     private final String key;
 

@@ -34,7 +34,7 @@ class WeightReadingTest {
     private static final int PLAYER_SLOTS = BurdenSlots.PLAYER_SLOTS;
     private static final long RULES = 1;
     private static final BurdenFactors UNIT_FACTORS = BurdenFactors.parse(
-            "hotbar = 1\nmain = 1\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\n");
+            "hotbar = 1\nmain = 1\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\naccessories = 1\n");
     private static final WeightCalculator CALCULATOR = new WeightCalculator(
             stack -> stack.is(Items.IRON_BLOCK) ? 1000 : 250, BurdenSlots.VANILLA, UNIT_FACTORS);
 

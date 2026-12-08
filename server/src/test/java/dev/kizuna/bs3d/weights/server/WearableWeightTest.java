@@ -152,6 +152,7 @@ class WearableWeightTest {
                 offhand = 1
                 cursor = 1
                 worn_containers = 1
+                accessories = 1
                 """);
         var calculator = new WeightCalculator(WearableWeightTest::unitGrams, BurdenSlots.VANILLA, factors);
         var suit = WearableItems.create(SUIT);

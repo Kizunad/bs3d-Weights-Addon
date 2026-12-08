@@ -44,6 +44,7 @@ class CarriedStacksTest {
             offhand = 2
             cursor = 3
             worn_containers = 4
+            accessories = 1
             """);
     private final WeightCalculator calculator = new WeightCalculator(stack -> 1, BurdenSlots.POCKET, FACTORS);
 
@@ -187,6 +188,7 @@ class CarriedStacksTest {
                 offhand = 1
                 cursor = 1
                 worn_containers = 1
+                accessories = 1
                 """);
         var overflow = new WeightCalculator(stack -> 1, BurdenSlots.POCKET, factors);
         assertInvalid(overflow.measure(List.of(root(new ItemStack(Items.STONE), BurdenSource.MAIN)),
@@ -306,6 +308,7 @@ class CarriedStacksTest {
                 offhand = 0
                 cursor = 0
                 worn_containers = 0
+                accessories = 1
                 """);
     }
 }

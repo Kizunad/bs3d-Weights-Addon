@@ -64,6 +64,7 @@ Weights 只计重，不定多重算重。做负重惩罚的附属在客户端初
 | 头、胸、腿、脚、BODY、SADDLE | `ARMOR` | `armor` |
 | 实际光标根 | `CURSOR` | `cursor` |
 | 通过 BS3D 穿戴接口装备的容器根 | `WORN_CONTAINERS` | `worn_containers` |
+| 身上的 BS3D 挂件（含直挂的弓） | `ACCESSORIES` | `accessories` |
 
 Weights 不强制库存格数或物种；上表是 18 格背囊的接入约定。BODY／SADDLE 即使命令才会写入也不得漏计；
 双手不能又在全装备遍历中加一遍。玩家主手已在选中快捷格，玩家适配不会额外添加主手；生物主手独立于 18 格。

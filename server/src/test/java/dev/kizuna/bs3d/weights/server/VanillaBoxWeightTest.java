@@ -47,7 +47,7 @@ class VanillaBoxWeightTest {
     private static final int FIRST_MAIN_SLOT = 9;
     private static final int PLAYER_SLOTS = BurdenSlots.PLAYER_SLOTS;
     private static final BurdenFactors UNIT_FACTORS = BurdenFactors.parse(
-            "hotbar = 1\nmain = 1\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\n");
+            "hotbar = 1\nmain = 1\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\naccessories = 1\n");
     private final WeightCalculator calculator = calculator(UNIT_FACTORS);
 
     @BeforeAll
@@ -188,7 +188,7 @@ class VanillaBoxWeightTest {
     void boxContentsTakeTheFactorOfTheirRoot() {
         // Burden 附属读的有效负重按根的来源加权，盒子内容跟着盒子所在的格子走。
         var factors = BurdenFactors.parse(
-                "hotbar = 0\nmain = 2\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\n");
+                "hotbar = 0\nmain = 2\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\naccessories = 1\n");
         List<ItemStack> slots = new ArrayList<>(Collections.nCopies(PLAYER_SLOTS, ItemStack.EMPTY));
         slots.set(0, shulker(new ItemStack(Items.IRON_BLOCK, 4)));
         slots.set(FIRST_MAIN_SLOT, bundle(new ItemStack(Items.IRON_BLOCK, 2)));

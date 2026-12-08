@@ -139,7 +139,7 @@ class BurdenTest {
 
     private static String table(String main) {
         // 只换主库存系数，其余键保持默认表的值。
-        return "hotbar = 0\nmain = " + main + "\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\n";
+        return "hotbar = 0\nmain = " + main + "\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\naccessories = 1\n";
     }
 
     private static List<ItemStack> slots(Map<Integer, ItemStack> occupied) {

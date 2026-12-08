@@ -27,7 +27,7 @@ class WeightCalculatorTest {
     private static final Identifier BASKET = Identifier.fromNamespaceAndPath("bs3d", "gu_jia_bei_lou");
     // 系数全为 1 时有效负重等于实重，本类只验证实重；有效负重的系数表见 BurdenTest。
     private static final BurdenFactors UNIT_FACTORS = BurdenFactors.parse(
-            "hotbar = 1\nmain = 1\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\n");
+            "hotbar = 1\nmain = 1\narmor = 1\noffhand = 1\ncursor = 1\nworn_containers = 1\naccessories = 1\n");
     private final WeightCalculator calculator = new WeightCalculator(
             stack -> stack.is(Items.STONE) ? 1000 : 250, BurdenSlots.VANILLA, UNIT_FACTORS);
 
